@@ -3775,86 +3775,14 @@ function mcUse(i) {
 
 // ── AI Safety Check via Anthropic API ────────────────────────────────────────
 async function mcAiValidate() {
-  const drug = window._mcDrug;
-  if(!drug) return;
-  const wt     = parseFloat(document.getElementById('mcWt').value) || 0;
-  const ptName = document.getElementById('mm_ptName') ? document.getElementById('mm_ptName').textContent : '';
-  if(!wt) { alert('Enter patient weight first'); return; }
-
-  // Gather doses being shown
-  const doses = drug.doses.map(function(d, i) {
-    var r = mcCalcFull(d.dose, wt);
-    return {
-      ind: d.ind,
-      raw: d.dose,
-      perDose: r ? r.perDose : 'N/A',
-      daily: r ? (r.daily || r.perDose) : 'N/A',
-      freq: mcFreq(d.dose)
-    };
-  });
-
-  const aiBtn = document.querySelector('button[onclick="mcAiValidate()"]');
-  if(aiBtn) {
-    aiBtn.disabled = true;
-    aiBtn.textContent = '\u{1F916} Checking with AI...';
-  }
-
+  // The AI dose check called the Anthropic API straight from the browser with
+  // no key, so it could never work — and an API key must never be put in a
+  // public web page. Removed (security review 2026-12-03, L7). Dose checks
+  // live in the current IPD HIS.
   const resultEl = document.getElementById('mcAiResult');
-  if(resultEl) resultEl.innerHTML = '<div style="color:var(--text2);font-size:11px;padding:6px;">Asking Claude...</div>';
-
-  const prompt = 'You are a senior paediatric pharmacist. Validate the following dose calculations for ' +
-    drug.name + ' (class: ' + drug.class + ') for a child weighing ' + wt + ' kg.\n\n' +
-    'Calculated doses:\n' +
-    doses.map(function(d, i) {
-      return (i+1) + '. Indication: ' + d.ind + '\n' +
-        '   Raw protocol: ' + d.raw + '\n' +
-        '   Calculated per dose: ' + d.perDose + ' (' + d.freq + ')\n' +
-        '   Daily total: ' + d.daily;
-    }).join('\n\n') +
-    '\n\nFor each dose:\n' +
-    '1. Is the per-dose calculation CORRECT for ' + wt + ' kg? (yes/no + correct value if wrong)\n' +
-    '2. Is the dose SAFE and within standard paediatric range (Nelson/IAP guidelines)? (safe/low/high/toxic)\n' +
-    '3. Any important clinical notes (max dose, renal adjustment, dilution, monitoring)?\n\n' +
-    'Be concise. Flag anything DANGEROUS in capital letters. Format as plain text, one section per indication.';
-
-  try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        messages: [{ role: 'user', content: prompt }]
-      })
-    });
-    const data = await resp.json();
-    const text = (data.content && data.content[0]) ? data.content[0].text : 'No response';
-
-    // Check for any danger flags
-    var isDanger = /DANGER|TOXIC|OVERDOSE|LETHAL|EXCEEDS|WARNING/i.test(text);
-    var borderColor = isDanger ? '#f85149' : '#56d364';
-    var bgColor     = isDanger ? 'rgba(248,81,73,0.1)' : 'rgba(86,211,100,0.08)';
-
-    var html = '<div style="background:' + bgColor + ';border:1px solid ' + borderColor + ';' +
-      'border-radius:7px;padding:10px 12px;margin-top:8px;font-size:11px;line-height:1.6;color:var(--text);">' +
-      '<div style="font-weight:700;color:' + borderColor + ';margin-bottom:6px;">\u{1F916} Claude AI Safety Check</div>' +
-      text.replace(/\n/g, '<br>').replace(/(DANGER|TOXIC|OVERDOSE|WARNING)/g,
-        '<span style="background:#f85149;color:#fff;padding:1px 4px;border-radius:3px;font-weight:700;">$1</span>') +
-      '</div>';
-
-    if(resultEl) {
-      resultEl.innerHTML = html;
-    } else {
-      document.getElementById('mcResult').insertAdjacentHTML('beforeend', html);
-    }
-  } catch(err) {
-    if(resultEl) resultEl.innerHTML = '<div style="color:#f85149;font-size:11px;padding:6px;">AI check failed: ' + err.message + '</div>';
-  } finally {
-    if(aiBtn) {
-      aiBtn.disabled = false;
-      aiBtn.textContent = '\u{1F916} AI Safety Check — verify dose with Claude';
-    }
-  }
+  const html = '<div style="color:var(--text2);font-size:11px;padding:6px;">' +
+    'AI dose check is not available in this version. Verify against Nelson / IAP STG before prescribing.</div>';
+  if (resultEl) resultEl.innerHTML = html;
 }
 
 // Close mcDrop when clicking outside
@@ -4120,7 +4048,7 @@ function printDischargeCard(id) {
       This is a computer-generated discharge summary. For queries, contact the hospital directly.
     </div>
   </div>
-  <script>setTimeout(()=>window.print(), 800);<' + '/script>
+  <script>setTimeout(()=>window.print(), 800);<\/script>
   
 </body></html>`);
   printWin.document.close();
@@ -4549,7 +4477,7 @@ function printProgressNote() {
       <div class="sig-box">${get('pn_doctor')||'Dr. _______________'}<br>Consultant / Treating Physician<br>Reg. No.: _______________</div>
       <div class="sig-box">Stamp / Counter-signature<br>Chandrawati Hospital<br>Date: ${dateVal}</div>
     </div>
-  </div><script>setTimeout(()=>window.print(),500);<' + '/script>
+  </div><script>setTimeout(()=>window.print(),500);<\/script>
 </body></html>`);
   printWin.document.close();
 }
@@ -4693,7 +4621,7 @@ function printDischargeSummaryTemplate() {
       <div class="sig-box">Stamp / Signature<br>Chandrawati Hospital<br>Date: ${get('dst_dod')||'_______________'}</div>
     </div>
     <div class="footer">${HOSPITAL.name} · ${HOSPITAL.address}, ${HOSPITAL.pin} · Tel: ${HOSPITAL.phone}<br>Computer-generated discharge summary. For queries, contact the hospital.</div>
-  </div><script>setTimeout(()=>window.print(),600);<' + '/script>
+  </div><script>setTimeout(()=>window.print(),600);<\/script>
 </body></html>`);
   printWin.document.close();
 }
